@@ -8,12 +8,14 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync, rmSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { tmpdir } from "node:os";
+import { runNpm } from "./npm.mjs";
 import { createHash } from "node:crypto";
 
 const finding = (level, check, message, detail) => ({ level, check, message, detail });
 
 function sh(cmd, args, cwd) {
-  return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20 }).trim();
+  const options = { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20 };
+  return (cmd === "npm" ? runNpm(args, options) : execFileSync(cmd, args, options)).trim();
 }
 
 /* ─────────────────────────────────────────────────────────── git-state ── */

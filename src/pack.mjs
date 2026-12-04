@@ -3,10 +3,10 @@
  * tek kaynak. `files` alanını elle yorumlamak .npmignore, iç içe gitignore ve
  * npm'in kendi zorunlu/dışlanan listeleriyle er ya da geç ayrışır.
  */
-import { execFileSync } from "node:child_process";
+import { runNpm } from "./npm.mjs";
 
 export function packedFiles(dir) {
-  const out = execFileSync("npm", ["pack", "--dry-run", "--json"], {
+  const out = runNpm(["pack", "--dry-run", "--json"], {
     cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20,
     env: { ...process.env, npm_config_ignore_scripts: "true" },
   });
