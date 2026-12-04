@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createRequire } from "node:module";
+import { packedFiles } from "../src/pack.mjs";
 const require = createRequire(import.meta.url);
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -75,6 +76,27 @@ test("olmayan giriş noktası yakalanıyor", () => {
   assert(f.some((x) => x.message.includes("types/index.d.ts")), "types kaçtı");
   assert(f.some((x) => x.message.includes("dist/a.css")), "exports alt yolu kaçtı");
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("yerelde bulunan fakat tarball dışında kalan giriş noktası engellenir", () => {
+  const dir = repo({ "package.json": "{}", "dist/index.js": "", "dist/feature.js": "" });
+  try {
+    const pkg = { main: "./dist/index.js", exports: { "./feature": "./dist/feature.js" } };
+    const f = entrypoints({ dir, pkg, files: ["dist/index.js"] });
+    assert(f.length === 1 && f[0].level === "error" && f[0].message.includes("dist/feature.js"), JSON.stringify(f));
+    assert(entrypoints({ dir, pkg, files: ["dist/index.js", "dist/feature.js"] }).length === 0, "paketlenmiş yol reddedildi");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("gerçek npm pack listesi dışlanan exports dosyasını yakalar", () => {
+  const pkg = { name: "salvo-fixture", version: "1.0.0", files: ["index.js"], main: "index.js", exports: { ".": "./index.js", "./feature": "./feature.js" } };
+  const dir = repo({ "package.json": JSON.stringify(pkg), "index.js": "", "feature.js": "" });
+  try {
+    const { files } = packedFiles(dir);
+    assert(!files.includes("feature.js"), "fixture must exclude feature.js");
+    const f = entrypoints({ dir, pkg, files });
+    assert(f.length === 1 && f[0].message.includes("feature.js"), JSON.stringify(f));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("joker içeren exports yolları eksik sayılmıyor", () => {
