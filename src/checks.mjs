@@ -86,6 +86,29 @@ export function entrypoints({ dir, pkg, files }) {
   return out;
 }
 
+/* ------------------------------- files-list ----------------------------- */
+const hasGlob = (segment) => [...segment].some((c) => "*?[]{}!".includes(c));
+
+// Check only complete literal path segments before the first glob segment.
+export function filesList({ dir, pkg }) {
+  if (!pkg.files) return [];
+  const entries = typeof pkg.files === "string" ? [pkg.files] : pkg.files;
+  const out = [];
+  for (const raw of entries) {
+    if (typeof raw !== "string") continue;
+    const item = raw.trim().replace(/^\.\//, "");
+    if (!item || item.startsWith("!")) continue;
+    const segments = item.split("/");
+    const wildcard = segments.findIndex(hasGlob);
+    const probe = wildcard === -1 ? item : segments.slice(0, wildcard).join("/");
+    if (!probe || existsSync(join(dir, probe))) continue;
+    out.push(finding("error", "declared-files",
+      `package.json files listesinde "${item}" var, o yol yok.`,
+      "npm bu girdiyi sessizce atlar; göndermeyi amaçladığın dosya pakete girmez."));
+  }
+  return out;
+}
+
 /* ───────────────────────────────────────────────────────── version-echo ── */
 
 
@@ -257,8 +280,8 @@ export function buildDrift({ dir, pkg, buildDirs, buildScript = "build", install
   }
 }
 
-export const ALL = { gitState, entrypoints, versionEcho, secrets, tagMatch, buildDrift };
+export const ALL = { gitState, entrypoints, filesList, versionEcho, secrets, tagMatch, buildDrift };
 export const NAMES = {
-  gitState: "git-state", entrypoints: "entrypoints", versionEcho: "version-echo",
+  gitState: "git-state", entrypoints: "entrypoints", filesList: "declared-files", versionEcho: "version-echo",
   secrets: "secrets", tagMatch: "tag-match", buildDrift: "build-drift",
 };
