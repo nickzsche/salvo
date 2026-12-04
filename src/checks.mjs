@@ -6,7 +6,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync, rmSync } from "node:fs";
-import { join, relative, dirname } from "node:path";
+import { join, relative, dirname, posix } from "node:path";
 import { tmpdir } from "node:os";
 import { runNpm } from "./npm.mjs";
 import { createHash } from "node:crypto";
@@ -60,12 +60,30 @@ function collectEntrypoints(pkg) {
   return [...paths];
 }
 
-export function entrypoints({ dir, pkg }) {
-  return collectEntrypoints(pkg)
-    .filter((p) => !existsSync(join(dir, p)))
-    .map((p) => finding("error", "entrypoints",
-      `package.json "${p}" dosyasını gösteriyor, o dosya yok.`,
-      "Kurulan paket bu yolu çözemez; require/import hata verir."));
+export function entrypoints({ dir, pkg, files }) {
+  const normalize = (p) => posix.normalize(p.replace(/\\/g, "/")).replace(/^\.\//, "").replace(/\/$/, "");
+  const packed = Array.isArray(files) ? new Set(files.map(normalize)) : null;
+  const out = [];
+  for (const p of collectEntrypoints(pkg)) {
+    const rel = normalize(p);
+    const full = join(dir, p);
+    if (!existsSync(full)) {
+      out.push(finding("error", "entrypoints",
+        `package.json "${p}" dosyasını gösteriyor, o dosya yok.`,
+        "Kurulan paket bu yolu çözemez; require/import hata verir."));
+      continue;
+    }
+    // npm pack's list, not just the working tree, is the distribution contract.
+    // Preserve directory entrypoints: their resolution is a separate concern.
+    const directory = statSync(full).isDirectory();
+    if (packed && !packed.has(rel) &&
+        !(directory && [...packed].some((f) => f.startsWith(rel + "/")))) {
+      out.push(finding("error", "entrypoints",
+        `package.json "${p}" yolunu gösteriyor, ancak npm tarball listesinde yok.`,
+        "Dosya yerelde var; npm files/.npmignore nedeniyle kurulan pakette eksik."));
+    }
+  }
+  return out;
 }
 
 /* ───────────────────────────────────────────────────────── version-echo ── */

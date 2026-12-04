@@ -24,7 +24,7 @@ paketle gönderilecek çıktıyla aynı mı?**
 | `build-drift` | Commit'li çıktı, HEAD'den yapılan derlemeyle ayrışmış (bukalemun 1.5.0) |
 | `version-echo` | Paketin içindeki sürüm bildirimleri package.json ile uyuşmuyor |
 | `git-state` | Yayınlanan ağaç commit'lenmemiş ya da pushlanmamış |
-| `entrypoints` | `main`/`module`/`types`/`exports` var olmayan dosyayı gösteriyor |
+| `entrypoints` | `main`/`module`/`types`/`exports` var olmayan veya npm tarball'ına girmeyen dosyayı gösteriyor |
 | `secrets` | Tarball'a `.env`, anahtar, `.npmrc` gibi bir şey girmiş |
 | `tag-match` | `package.json` sürümüyle git etiketi ayrışmış |
 
@@ -66,5 +66,5 @@ $ salvo /tmp/bukalemun@decfe18
 npm test
 ```
 
-14 test. `build-drift` testleri gerçek bir git deposu kurup gerçekten derliyor;
+17 test. `build-drift` testleri gerçek bir git deposu kurup gerçekten derliyor;
 sahte dosya sistemiyle geçen bir test, aracın tek işini denemiyor demektir.
