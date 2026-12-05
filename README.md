@@ -31,18 +31,40 @@ paketle gönderilecek çıktıyla aynı mı?**
 
 ## Kullanım
 
+Node.js 20 veya üzeri gerekir. [Salvo'nun kaynak deposunu](https://github.com/nickzsche/salvo)
+ayrı bir dizine al. Aşağıdaki komutları denetleyeceğin paketin dizininden çalıştır;
+`/path/to/salvo` yerine Salvo'nun yerel yolunu yaz.
+
 ```sh
-npx salvo            # yayınlanacak paketi denetle
-npx salvo --json     # makine okunur çıktı
-npx salvo --skip build-drift   # derlemesi pahalı paketlerde
+node "/path/to/salvo/src/cli.mjs" .                     # paketi denetle
+node "/path/to/salvo/src/cli.mjs" . --json              # makine okunur çıktı
+node "/path/to/salvo/src/cli.mjs" . --skip build-drift  # derlemesi pahalı paketlerde
 ```
 
-## GitHub Action olarak
+npm'deki `salvo` adı başka bir projeye ait. Bu aracı npm'den o adla çalıştırma.
+
+## GitHub Actions ile
+
+Aşağıdaki adımlarda paket ve Salvo ayrı dizinlere alınır. Salvo, incelenmiş bir
+commit'e sabitlenir. Güncellerken yeni commit'i inceleyip `ref` değerini değiştir.
 
 ```yaml
 - uses: actions/checkout@v4
-  with: { fetch-depth: 0 }     # build-drift `git archive HEAD` çalıştırır
-- run: npx salvo
+  with:
+    fetch-depth: 0
+    path: project
+- uses: actions/checkout@v4
+  with:
+    repository: nickzsche/salvo
+    ref: 9503f4f449200b3afc70789daca02c86d948cda4
+    path: salvo
+    persist-credentials: false
+- uses: actions/setup-node@v4
+  with:
+    node-version: '20'
+- name: Salvo ile paketi denetle
+  working-directory: project
+  run: node ../salvo/src/cli.mjs .
 ```
 
 ## Kanıt
@@ -51,13 +73,13 @@ Bukalemun'un npm'e kırık giden commit'i (`f058fce`) ve düzeltilmiş hâli
 (`decfe18`) üzerinde:
 
 ```
-$ salvo /tmp/bukalemun@f058fce
+$ node /path/to/salvo/src/cli.mjs /tmp/bukalemun@f058fce
   ✗ version-echo  dist/bukalemun.cjs içinde sürüm "1.3.2" yazıyor, package.json "1.5.0" diyor.
   ✗ version-echo  dist/bukalemun.esm.js içinde sürüm "1.3.2" yazıyor…
   … (6 engel)
   6 engel, 1 uyarı — yayınlama.                                  → çıkış 1
 
-$ salvo /tmp/bukalemun@decfe18
+$ node /path/to/salvo/src/cli.mjs /tmp/bukalemun@decfe18
   temiz — paket söylediği şey.                                   → çıkış 0
 ```
 
